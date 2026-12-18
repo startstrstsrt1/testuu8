@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Чатик твич">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Чатик твич</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%AC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0b0d;
+    --card: rgba(255,255,255,.035);
+    --card-2: rgba(255,255,255,.055);
+    --card-3: rgba(255,255,255,.075);
+    --border: rgba(255,255,255,.085);
+    --border-strong: rgba(255,255,255,.15);
+    --text: #eceef4;
+    --soft: #c5c8d0;
+    --muted: #8b90a0;
+    --dim: #565b6b;
+    --white: #e8e9eb;
+    --white-hover: #ffffff;
+    --ink: #15161a;
+    --ok: #34d399;
+    --err: #f87171;
+    --warn: #fbbf24;
+    --radius: 15px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 14px 20px 64px;
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 13.5px;
+    background:
+      radial-gradient(ellipse at 50% -18%, rgba(170,176,188,.12), transparent 48%),
+      radial-gradient(ellipse at 0% 40%, rgba(255,255,255,.035), transparent 34%),
+      var(--bg);
+    background-attachment: fixed;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .36;
+    background-size: 32px 32px;
+    background-image: radial-gradient(rgba(255,255,255,.08) .7px, transparent 1px);
+    -webkit-mask-image: linear-gradient(to bottom, #000, transparent 78%);
+    mask-image: linear-gradient(to bottom, #000, transparent 78%);
+  }
+  .page { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; }
+  ::selection { background: rgba(255,255,255,.22); }
+
+  /* ===== Верхняя панель ===== */
+  .topbar {
+    position: sticky; top: max(10px, env(safe-area-inset-top)); z-index: 500;
+    display: flex; align-items: center; gap: 18px;
+    min-height: 58px; padding: 8px 14px 8px 20px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 15px;
+    background: rgba(28,29,32,.92);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 14px 44px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.055);
+    margin-bottom: 24px;
+  }
+  .brand {
+    color: #f4f4f4; text-decoration: none;
+    font: 900 italic 23px/1 'Unbounded', sans-serif;
+    letter-spacing: -1.8px; white-space: nowrap;
+  }
+  .brand span { color: #92969e; }
+  .top-meta { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px;
+    color: #d5d7db; background: rgba(255,255,255,.045);
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #6d717a; box-shadow: 0 0 0 4px rgba(255,255,255,.06); transition: .25s; }
+  .live-dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(52,211,153,.14); }
+  .live-dot.warn { background: var(--warn); box-shadow: 0 0 0 4px rgba(251,191,36,.14); }
+  .live-dot.err { background: var(--err); box-shadow: 0 0 0 4px rgba(248,113,113,.14); }
+
+  /* ===== Шапка ===== */
+  .hero { margin: 0 0 20px; }
+  .hero h1 {
+    margin: 0 0 10px;
+    font: 900 34px/1.12 'Unbounded', sans-serif;
+    letter-spacing: -1.6px;
+    background: linear-gradient(180deg, #fff 5%, #b9bcc2 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 0; color: #a6a9b0; font-size: 13px; line-height: 1.55; max-width: 800px; }
+
+  /* ===== Статистика ===== */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat {
+    padding: 15px 18px; border-radius: 13px;
+    background: linear-gradient(145deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+  }
+  .stat-label { color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: 1.1px; text-transform: uppercase; }
+  .stat-value { margin-top: 8px; font-size: 27px; font-weight: 750; letter-spacing: -1px; line-height: 1; color: #f2f3f5; }
+  .stat-value small { font-size: 14px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+
+  /* ===== Панели ===== */
+  .layout { display: grid; grid-template-columns: 1.02fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+  .panel {
+    padding: 22px; border-radius: var(--radius);
+    background: linear-gradient(145deg, rgba(255,255,255,.048), rgba(255,255,255,.022));
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 38px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.025);
+    transition: border-color .2s ease;
+  }
+  .panel:hover { border-color: rgba(255,255,255,.14); }
+  .panel-title {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    margin: 0 0 16px; padding-bottom: 13px;
+    border-bottom: 1px solid rgba(255,255,255,.075);
+    font-size: 16px; font-weight: 750; letter-spacing: -.2px; color: #f0f1f3;
+  }
+  .panel-title .ttl-emoji { font-size: 17px; }
+  .panel-title .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 99px;
+    border: 1px solid var(--border); background: rgba(255,255,255,.045);
+    color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0; white-space: nowrap;
+  }
+  .pill.warn { color: #fcd34d; border-color: rgba(251,191,36,.3); background: rgba(251,191,36,.08); }
+
+  /* ===== Формы ===== */
+  .field { display: block; margin-bottom: 13px; }
+  .field-label { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: #b9bdc7; font-size: 12px; font-weight: 600; }
+  .field-label .opt { color: var(--dim); font-weight: 500; }
+  input[type=text], input[type=password], input[type=number], textarea {
+    width: 100%; margin: 0; padding: 11px 13px;
+    background: rgba(7,8,10,.56); color: var(--text);
+    border: 1px solid rgba(255,255,255,.11); border-radius: 9px;
+    font: inherit; font-size: 13px; outline: none;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  input::placeholder, textarea::placeholder { color: #555a68; }
+  input:focus, textarea:focus { border-color: rgba(255,255,255,.34); box-shadow: 0 0 0 3px rgba(255,255,255,.055); background: rgba(7,8,10,.75); }
+  input[type=number] { -moz-appearance: textfield; }
+  textarea { resize: vertical; line-height: 1.5; }
+  #bots { min-height: 110px; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px; }
+  #messages { min-height: 415px; font-size: 13px; }
+  .hint { margin: 7px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .hint code { padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.07); color: #d5d8de; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .checks { display: flex; gap: 16px; flex-wrap: wrap; padding-top: 4px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; color: var(--soft); font-size: 12.5px; cursor: pointer; user-select: none; }
+  .check input { accent-color: var(--white); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+
+  /* ===== Кнопки ===== */
+  .btn, .filebtn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 10px 15px; border-radius: 9px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.105); background: rgba(255,255,255,.055);
+    color: #e4e6e9; font: inherit; font-size: 12px; font-weight: 650; white-space: nowrap;
+    transition: background .18s ease, border-color .18s ease, color .18s ease, transform .12s ease, box-shadow .18s ease;
+  }
+  .btn:hover:not(:disabled), .filebtn:hover { background: rgba(255,255,255,.105); border-color: rgba(255,255,255,.16); }
+  .btn:active:not(:disabled), .filebtn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-primary { background: var(--white); border-color: var(--white); color: #17181b; font-weight: 700; box-shadow: none; }
+  .btn-primary:hover:not(:disabled) { background: var(--white-hover); border-color: var(--white-hover); color: #101114; box-shadow: 0 8px 24px rgba(255,255,255,.1); }
+  .btn-danger { color: #e4b7b7; background: rgba(190,85,85,.09); border-color: rgba(210,110,110,.2); }
+  .btn-danger:hover:not(:disabled) { color: #ffd5d5; background: rgba(190,85,85,.17); border-color: rgba(220,120,120,.35); }
+  .btn-small { padding: 7px 10px; font-size: 11px; border-radius: 8px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+  .actions .btn { flex: 1; min-width: 100px; }
+  .tools { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 10px; }
+  .filebtn input { display: none; }
+
+  /* ===== Статус ===== */
+  .status {
+    display: flex; align-items: center; gap: 9px;
+    margin-top: 13px; padding: 11px 13px;
+    background: rgba(7,8,10,.55); border: 1px solid var(--border); border-radius: 11px;
+    color: #c9ccd4; font-size: 12.5px; line-height: 1.4;
+  }
+  .status::before { content: ''; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: #6d717a; }
+  .status.ok { color: #a7e8c9; border-color: rgba(52,211,153,.28); background: rgba(52,211,153,.055); }
+  .status.ok::before { background: var(--ok); box-shadow: 0 0 0 4px rgba(52,211,153,.12); animation: pulse 1.8s ease-in-out infinite; }
+  .status.warn { color: #f5d985; border-color: rgba(251,191,36,.25); background: rgba(251,191,36,.055); }
+  .status.warn::before { background: var(--warn); box-shadow: 0 0 0 4px rgba(251,191,36,.12); animation: pulse 1.4s ease-in-out infinite; }
+  .status.err { color: #fca5a5; border-color: rgba(248,113,113,.28); background: rgba(248,113,113,.055); }
+  .status.err::before { background: var(--err); }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
+
+  /* ===== Карточки ботов ===== */
+  .bots-empty {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 26px 16px; border: 1px dashed rgba(255,255,255,.11); border-radius: 12px;
+    color: var(--muted); font-size: 12.5px; text-align: center;
+  }
+  .bots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 9px; }
+  .bot-chip {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+    padding: 11px 12px; border-radius: 11px;
+    background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.085);
+    transition: border-color .2s ease, background .2s ease;
+  }
+  .bot-ico { flex: 0 0 auto; width: 24px; text-align: center; font-size: 16px; line-height: 1; }
+  .bot-info { min-width: 0; flex: 1; }
+  .bot-name { color: #f0f1f3; font-size: 12.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bot-state { margin-top: 3px; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bot-chip.state-ready { border-color: rgba(52,211,153,.3); background: rgba(52,211,153,.06); }
+  .bot-chip.state-ready .bot-state { color: #8fe2be; }
+  .bot-chip.state-connecting, .bot-chip.state-reconnect, .bot-chip.state-checking { border-color: rgba(251,191,36,.24); background: rgba(251,191,36,.045); }
+  .bot-chip.state-connecting .bot-state, .bot-chip.state-reconnect .bot-state, .bot-chip.state-checking .bot-state { color: #f0ce7a; }
+  .bot-chip.state-invalid, .bot-chip.state-dead { border-color: rgba(248,113,113,.26); background: rgba(248,113,113,.055); }
+  .bot-chip.state-invalid .bot-state, .bot-chip.state-dead .bot-state { color: #f6a4a4; }
+  .bot-chip.state-valid { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.06); }
+  .bot-chip.state-stopped { opacity: .65; }
+
+  /* ===== Лог ===== */
+  .log {
+    height: 230px; overflow-y: auto;
+    padding: 11px 13px; border-radius: 11px;
+    background: rgba(0,0,0,.34); border: 1px solid rgba(255,255,255,.08);
+    font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.65;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent;
+  }
+  .log::-webkit-scrollbar { width: 8px; }
+  .log::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 8px; }
+  .log-row { word-break: break-word; }
+  .log .t { color: #555b69; }
+  .log .ok { color: #8fe2be; }
+  .log .warn { color: #f0ce7a; }
+  .log .err { color: #f6a4a4; }
+  .log .msg { color: #eceef4; }
+  .log .msg .bot-tag { color: #9ca1ae; }
+
+  /* ===== Тосты ===== */
+  .toasts { position: fixed; top: 84px; right: 18px; z-index: 9000; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 28px)); pointer-events: none; }
+  .toast {
+    display: flex; align-items: flex-start; gap: 9px;
+    padding: 11px 13px; border-radius: 11px;
+    background: #1c1d21; border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 18px 45px rgba(0,0,0,.5);
+    color: #e8eaee; font-size: 12.5px; line-height: 1.4;
+    animation: toastIn .22s ease both; pointer-events: auto;
+  }
+  .toast.out { animation: toastOut .2s ease both; }
+  .toast.ok { border-left: 3px solid var(--ok); }
+  .toast.err { border-left: 3px solid var(--err); }
+  .toast.warn { border-left: 3px solid var(--warn); }
+  .toast.info { border-left: 3px solid #9ca1ae; }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateX(18px); } }
+
+  .footer-note { margin: 16px 2px 0; color: var(--dim); font-size: 11.5px; line-height: 1.55; text-align: center; }
+  .mobile-tip {
+    display: none; align-items: flex-start; gap: 9px;
+    margin: 0 0 14px; padding: 11px 13px; border-radius: 12px;
+    background: rgba(139,92,246,.08); border: 1px solid rgba(139,92,246,.28);
+    color: #c9bdf7; font-size: 12.5px; line-height: 1.5;
+  }
+  .mobile-tip b { color: #eceef4; }
+
+  /* ===== Адаптив ===== */
+  @media (max-width: 920px) {
+    body { padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+    .layout { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .hero h1 { font-size: 26px; }
+    .panel { padding: 18px; }
+    #messages { min-height: 280px; }
+    .topbar { gap: 10px; padding: 8px 10px 8px 14px; }
+    .brand { font-size: 19px; }
+    .mobile-tip { display: flex; }
+    /* 16px, иначе Safari на iPhone зумит страницу при фокусе на поле */
+    input[type=text], input[type=password], input[type=number], textarea,
+    #messages, #bots { font-size: 16px; }
+    #messages { line-height: 1.45; }
+    .btn, .filebtn { min-height: 44px; }
+    .btn-small, .filebtn.btn-small { min-height: 40px; }
+    .check { font-size: 14px; padding: 3px 0; }
+    .check input { width: 20px; height: 20px; }
+    .toasts { top: max(78px, calc(env(safe-area-inset-top) + 70px)); right: max(12px, env(safe-area-inset-right)); }
+  }
+  @media (max-width: 520px) {
+    .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { padding: 12px 13px; }
+    .stat-value { font-size: 22px; }
+    .top-meta .chip:last-child { display: none; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 22px; letter-spacing: -1px; }
+    #messages { min-height: 240px; }
+    .panel { padding: 15px; }
+    .brand { font-size: 18px; letter-spacing: -1.3px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="#top">AUTO<span>SENDER</span></a>
+    <div class="top-meta">
+      <span class="chip"><span class="live-dot" id="topDot"></span><span id="topStatus">не подключено</span></span>
+      <span class="chip">🎮 Twitch IRC</span>
+    </div>
+  </header>
+
+  <div id="top"></div>
+  <section class="hero">
+    <h1>Авторассылка фраз в Twitch</h1>
+    <p>🤖 База ботов, автопереключение, случайная пауза 30–40 секунд и 800 фраз — всё в одном файле. Пока вкладка открыта, боты сами подключаются, пишут и переподключаются при обрыве.</p>
+  </section>
+
+  <div class="mobile-tip">📱 <span><b>С телефона:</b> открой страницу в Safari и не сворачивай её / не блокируй экран, пока идёт рассылка. Чтобы экран не гас, поставь <b>Настройки → Экран и яркость → Автоблокировка → Никогда</b> (или держи iPhone на зарядке).</span></div>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-label">🤖 Ботов в базе</div>
+      <div class="stat-value" id="statTotal">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">🟢 В чате</div>
+      <div class="stat-value" id="statReady">0 / 0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">✉️ Отправлено</div>
+      <div class="stat-value" id="statSent">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">⏳ Следующее через</div>
+      <div class="stat-value" id="statNext">—</div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <!-- ПОДКЛЮЧЕНИЕ -->
+    <section class="panel">
+      <h2 class="panel-title"><span class="ttl-emoji">🔌</span> Подключение</h2>
+
+      <label class="field">
+        <span class="field-label">📺 Канал Twitch <span class="opt">(логин или ссылка)</span></span>
+        <input type="text" id="channel" placeholder="tevverss" autocomplete="off" spellcheck="false">
+      </label>
+
+      <label class="field">
+        <span class="field-label">🤖 База ботов — по одному на строку <span class="pill" id="botsCount">0 шт.</span> <span class="pill warn" id="botsWarn" style="display:none"></span></span>
+        <textarea id="bots" spellcheck="false" autocomplete="off" placeholder="oauth:xxxxxxxxxxxxxxxxxxxxxxxx&#10;oauth:yyyyyyyyyyyyyyyyyyyyyyyy&#10;ник_бота|oauth:zzzzzzzzzzzzzzzzzzzzzzzz"></textarea>
+      </label>
+
+      <div class="tools">
+        <label class="filebtn btn-small">📂 Загрузить базу (.json / .js / .txt)<input id="botsFileInput" type="file" accept=".json,.js,.txt"></label>
+        <button id="clearBotsBtn" class="btn btn-small" type="button">🗑 Очистить базу</button>
+      </div>
+      <p class="hint" style="margin:0 0 13px">Можно просто токены (<code>oauth:...</code> или без префикса) — ник бот определит сам. Если хочешь пропустить проверку — пиши <code>ник|токен</code>.</p>
+
+      <div class="two-col">
+        <label class="field" style="margin-bottom:0">
+          <span class="field-label">⏱ Интервал от, сек</span>
+          <input type="number" id="minInt" min="5" max="600" value="30">
+        </label>
+        <label class="field" style="margin-bottom:0">
+          <span class="field-label">⏱ до, сек</span>
+          <input type="number" id="maxInt" min="5" max="600" value="40">
+        </label>
+      </div>
+
+      <div class="two-col" style="margin-top:12px; align-items:start;">
+        <label class="field" style="margin-bottom:0">
+          <span class="field-label">🔄 Менять бота каждые N сообщений</span>
+          <input type="number" id="rotateEvery" min="1" max="1000" value="1">
+        </label>
+        <div>
+          <div class="field-label">🎛 Режим списка фраз</div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="shuffle" checked> 🔀 Перемешивать</label>
+            <label class="check"><input type="checkbox" id="loop" checked> 🔁 По кругу</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="startBtn" class="btn btn-primary" type="button">▶ Старт</button>
+        <button id="stopBtn" class="btn btn-danger" type="button" disabled>■ Стоп</button>
+        <button id="checkBtn" class="btn" type="button">🔍 Проверить</button>
+      </div>
+      <div id="status" class="status">⚪ Не подключено</div>
+    </section>
+
+    <!-- ФРАЗЫ -->
+    <section class="panel">
+      <h2 class="panel-title"><span class="ttl-emoji">💬</span> Фразы <span class="pill" id="count">0 шт.</span> <span class="spacer"></span><span class="pill" id="embeddedCount">встроено …</span></h2>
+      <div class="tools">
+        <button id="resetBtn" class="btn btn-small" type="button">↺ Вернуть встроенные</button>
+        <button id="clearBtn" class="btn btn-small" type="button">🧹 Очистить</button>
+        <label class="filebtn btn-small">📂 Загрузить из файла (.txt / .html / .json)<input id="fileInput" type="file" accept=".txt,.html,.json"></label>
+      </div>
+      <textarea id="messages" spellcheck="false" placeholder="Одна фраза на строку..."></textarea>
+      <p class="hint">Одна строка = одна фраза. Фразы сохраняются в браузере. Файл <code>message_bot.html</code> тоже подойдёт для загрузки.</p>
+    </section>
+  </div>
+
+  <!-- БОТЫ -->
+  <section class="panel" style="margin-bottom:16px;">
+    <h2 class="panel-title"><span class="ttl-emoji">🤖</span> Боты <span class="pill" id="botsTitleCount">0</span> <span class="spacer"></span><button id="clearBotsViewBtn" class="btn btn-small" type="button" style="padding:5px 9px; font-size:10.5px;">Сбросить статусы</button></h2>
+    <div id="botsList" class="bots-empty">🤷 Пока пусто — вставь токены в базу ботов и нажми «Проверить» или «Старт»</div>
+  </section>
+
+  <!-- ЛОГ -->
+  <section class="panel">
+    <h2 class="panel-title"><span class="ttl-emoji">📜</span> Лог <span class="pill" id="sentCount">отправлено: 0</span> <span class="spacer"></span><button id="clearLogBtn" class="btn btn-small" type="button" style="padding:5px 9px; font-size:10.5px;">🧹 Очистить лог</button></h2>
+    <div id="log" class="log" aria-live="polite"></div>
+  </section>
+
+  <p class="footer-note">Токены сохраняются только в localStorage этого браузера и никуда не отправляются, кроме входа в Twitch IRC. Не передавай файл настроек другим. Общий темп — одно сообщение в 30–40 секунд на всех ботов.</p>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var EMBEDDED_PHRASES = ["видали хату у одного ноунейма","вот и знаю","чо за комп у тебя?","ну чуть погроме можно микро","Мусорской район","сына фтористом сделаешь","Здарова Кирилл","симон нашел уже","как ты","аче альфи ушел","я пойду напишу в чат","ну проказники","а как стать модером?","ЗАЛЕЙ","ку старый","$","не","так ты тоже заранее","ааааааааааааааааа лол","по тг позвони","чо каво сучары","видели","Проверка связи","Сейчас бы бургер","ладно, я курить","сорян за мат","Привет всем","васген прости нас","хай","броу","Кстати есть хорошая новость","ден","роль дай","недавно в госке?","я думаю всю дорогу что с тачкой не так","Ждём тебя в России брат","ку","f","А скорпик можно получить?)","С праздником пивные!!!","ХАЗЫВЗХАЫВ","с праздником,парни <3","значит врал что ходил","ахахаахаха","у меня и без казика лагает","АХАХАХАХАХХАХА","псих","спасибо за стрим!","а ты в каком вегасе?","ХАХАХАХАХА","ЕБАШИТ","ты сегодня выспался?","все, я побежала собираться","приятного аппетита адам","вот пиздец","жесть","а боже","да было","сквад братик","да уже похуй всем","шашлычок хочется пиздец","не отстают","го нектоми","Как с леса сбежали","бля(","ты вообще смотрел?","Играешь в тарков?","че с битрейтом","KEKW","сильнойц","базара","ну ладно","пропы не вырезанны что ли?","Зеленая","уже пол года как","Здарова","спайк","я не понимаю","согл","Спасибо","я","КЕЙСЫ ПОКАЖИ","секунд за 5","ПИЗДЕЦ","думаю либо скипа либо тоби","Че за сервер такой ?","приятного","еще","да нормально сижу и думаю что делать !","ахахахах","Данако","пятница","во как","я не на серваке","это звук падающей сайги","а что по активностям в семье?","как лох","это так. чтобы пострадала","убери пейдейкиэ","ты заебал","понял","кайфанешь тоже","роли выдали","Гц","тебе заплатили за лидерку?","не допустили","Я очень хотел","под прохладную водичку","КАК ОНО","ну и хорошо","В ЛС МНЕ КИНЬ ДС","шо ты качеля","козырь спаси","Привет коп!","Рил в 10-7","лидер мексиканского бюро","бро сколько у тебя пк стоит?","Мужики 23 не сидят а гуляют","Да в казик такое","согласен с Димоном","одевай","Да всё пёс тише будь","Дим тг чекни","ахахахха","ку брат","встань дай посмотрим на платье","я вахуе","Ааа все понял","у меня 4070 стоит","Так не канает","ФАРЫ АХУЕННЫЕ","проценты","у борща почему то сломался","пон","Холодильник","пхаххаа","Фэктс","дак вот нужно винду переустановить","f","LUL","Majestic RP","АХАХАХХАХАХА","Бб брат","Че по новой синхре?","ахахахах","хахахахах","нарубай","ужасная котовасия","изи","хааххахаахха","это пиздец","Ку","закрутила бы гайку","Добрый день с","казик сегодня не дает, я слил все","Нормально творит гоча","Ооооо","ебать","асу","Что бормочешь когда дрочишь?","30 сек","Звони","снова бици гейм","перестань фоткать","Куда ехать?","хахахаахаа","просто 0 думаю","Давай удачи","Ну нормально прям","я умею","KEKW","закладываем тачку","веном","сссс режет","кровь из ушей","не играй теры","хаххаа","сосал","LUL","КАКИЕ НАХУЙ БИТКИ","там поставка","как относятся к розыгрышам?","пиздец","память не к черту","тикток сейчас листал","а","крч я отошел","если че","саламалейкум. лицензию на оружие где купить?","сука какой же мадж кайфовый","брат ассалам алейкум","да тут легко стрелять","Пьянь","тебе надо двигатель починить","хахах","ва-алейкум ас-салям","Отлично вацаку)","они же афк","я фанат я фанат","в какие игры играешь кроме гта?","Бро биз играешь?","привет","на бизе будешь?","козлячую бородку тоже?","+","бб","отрубите ему интернет","ну и чо ты сказала сдашь мне в аренду","100","Ему Боря закинул просто и все","магич долбоеб видимо какой то","я слежу за вашим общением","НАОМИ ТЫ ГДЕ?","это мой","та за шо бензо то","привет","ЗА ЧТО","скоро год","ебать","Димон это???","СЯДЬ В БТР","я тебе и пишу про это","снова день сурка?","ебать топ","они уже отгулялись","салам","Будет проще выехать","хаахахха","Бля","забань бота","кальмарчик братик","а рынок","Нет","на 24","нахуй","че за скин на крабас??","МУСОР БЛЯТЬ","ЗАФАРМИЛ","откидывай","а ты умеешь так делать?","Как вы Банда дон","хапхпхпхпхпхп","сосал?","покаааа","а зачем ты говоришь как Павлик наркоманн","проверь есть на багги номера?","ну или скок за стрим?","аххаах","окей","кста","он проиграл","дай модерку","проверка","и все","удачи тебе луд","потом еще 2к на сектор","схаххахаах","нахуя этот балбес постригся","оу нэээээт","лист","Дать тебе тазер?","пукнул бы в рот ангелине?","ток он как-то работает страно","витек ты нахуя вместо второй включил 5","куку","у меня там столько переводов","второй броник","забей","БЫЛ","Я в штате брат","он первый начал","давай","хули так мало","ало долбаеб, я смотрю тебя с дочкой","забудешь","сколько ты поднял бро","100%","пусть будет Человек дождя","ПОКА,СПС ЗА СТРИМ","давай дальше строчи","ТЫ В АССЕТУ НОЧЬЮ ПОЙДЕШЬ?","номер это могила","злой какой","подумал фиб","прошу","сукины дети","АЛО КРУТИ РОЛЛ","ахахаххааха","почему тебя весь чат чмырит?","понял","заебал","дарова беда ёбаная","давай бб чубрик","там их 10 штук по 1.6","ПЕРЕБИВАЙ","наконец то на русском","аххаах","кто задонил???","мом новый билд","жалко у пчелки","а кто первую закрыл)","мне бы блять в 1 выиграть розыгрыше","АХХАХАХХАХАХХА","а может","машинку где можно купить?","Вы все кушаете тут","ФУ","нУ ОТСТАНЬ","его","ну вот о чем и говорила","тревис мискликнул","Кебаб сажает сину?","Внимание! Чат захвачен НВО","еще и марки хавает))","а почему нет","любое высшее образование","анлак получается?","Оставь рейд поставь просто за 50к","надо наказывать","на любых","тут же есть барыги на сервере?","че мейну не забил?","что ты в зз дм-ишь","нуну","хз","ТАКАЯ ТЫ УСАТАЯ ГОЛОВА","мне 15 +++++","ппц","черный","Внизу","Привет, че за ролик готовишь?","провтыкался","Когда майянцы появятся а?","АХАХАХАХАХАХАХАХАХАХ","ой бляяяяя","ну уже видно что неочень","я забыл, что тебе кидал","это что?","райзен надо","это прикол какой-то","я хз поищу","что за редукс","бо","Катя ти така гарна","бб","А лучше с бинбега","эту я кинул","LUL","а че какую накрутку юзаешь ?","Мы крутили все норм было","Медики сильные","+","я за чайником","вв","ричман","хармани","как дела сладкий ))","дарова","ага","АХАХА","Я убил его","Спасибо","блин и какую теперь кобуру забирать?","хуй сосал?","асу","Не видно стрижку","метка","мама уйди. это мой стол","а как же пивас","окло магаза сумлокл","жалобу за что блять Саша?","тг","Короче ясно всё с тобой Сашка","Ахуеть, откуда столько ганов","потом как время будет , чекни тречек","Лиза токсик","полтора ляма в казике хранит","бб","АХАХАХАХАХХАХАХААХХАХ БИГ БЛЯ","бб","Ну а чё, много?","Какое утро уже абет","розыгрыш","ёк ёк POLICE буп буп AYAYABASS","розыгрыш","ебать там пизда","мне","5 осталось","да эжто легко","женщина*",":b","ласт остался","проститутка не ровно фиб","Микросекунда","релог","говорят что Анька со второго увела мужа","Ахмед !","привет хорошего стрима","Девочку лежит оскает","Босс душит. Чат душит. Отличное начало","Что ты там в телеге спрашиваешь","Л О Х","бля я щас скачую его","Темки дали свои плоды","и в ебло плюет","когда 70 будет","здарова","РАНГ ТИПУ ДАЙ","Весна на улице, хочется ебаться и есть шашлык","превед брот","ахуеть ты стримить опять начал?","не может шефтить госник","играешь в азартные игры?","ты типо тру гуль?","здарова старый","ХАХАХА","где античит лучше в кс или на фейсите?","так они на ренж роверах","оо тема!","можешь афк встать","тоха привет","сук ещё и фонк врубил без слов","дарова тох","Ну ты пизда тупой если 9900 это i-9","ты играл на альте?","че за хуйня нефорская играет","так я сижу со смехом это делаю","больше не сакред?","Привет","ну тогда","re чат","не думал что делаешь чтото не так?","гарлик чеснок","ZV","ютуб","всех руками УЯ","ДЕП ЕБАНЫЙ ОВНЕР","Неа","хахахах","Адам ты отстоял фиб??","Ну отдай скипче пусть продаст","или не будет?","бб","весь ПРАНК обломал","уголовник говорит","ниху","у нас у все просто есть","откуда у тебя 1400 лвл","видимо нет аахах","666","у тебя и машины нет","342","что бы лавыч ее опять заебашил","ОН ZXC","закажи им по энергетику","заморозил мармеладки","Здравствуй","Карина прости","Законку выучи хуесос","мда","Ф","мне зуб за 6500 удаляли","ХАВХАХВАХВАВ","f","не выдержал","))","КАКАЯ НАХУЙ ТЕРРИ","да на это похуй","11д корпус нужен чтобы не лагал","так","это твой максимум?","И каким хуем это связано с мэдроксом","Адам тысасешь?","кодак тут непосредтсвенно","пусть нахуй идет","ПРОЧИТАЙ ТЫ ЕБАНОЕ ЛС УЖЕ","по кому херачить будем?","БЛЯДИ НА","VIBE VIBE","лучше, чем другие голоса","ало","спроси у генри, пойдет ли он на мега молл?","Все спасибо*)","оо мелл запустил","Равшан вылизает","что-то тебя как то быстро сбрили","Сергей так не честно аскер читирит","Закрой ебало","дай випку","время*","побрился и молодым стал)))","ну тип ты просто чуть меньше тратишься","а я говорил, нужно было его кикать","уже уже","прочитай на всякий случай заного","Я УКРАИНКА","Анлак бро","))","союзы к ним заходят уже","Жалобу в прокуратуру без отката залила","НАЗВАНИЕ","Даааа","Бля что за контент конкретный","сыш шя тебе потыграю","52","ну нил сказал подумает на счет серого","ну когда чел на похитке сидит срет","Сергей а вы же знаете Саловых?","о новый дидер саспы","rp отлиз","поставки для фиб были слиты","кункаа","-rep","qawy не трогай","ахахах нах ты прыгаешь?","пабло ты гей?","ААА, ПЕРЕМОГА ЛЮДИ","А ты меня че не читаешь то","HeyGuys HeyGuys HeyGuys","давно в гта играешь?","бб","Адвоката требуй","Опять саспа","я бы не закрывал","Подходи сказу предлогай за ручку подержаться","ура лям поднял","ах ты","да да","Бананы скорее","Да давай на почту что ли","баба","возьми аренду","у кого конкретно","кринж госник в джинсах бегал","Забейте он дурак","а это на орге?","ааа какой-то барсик говорил","были","как тебе детпул?","00","я как макс","Асу","майк который стоит на респе","Давай","5 дня, согласен нужно выспаться","Это жизнь","Шли","Не очень приезжали","я сам нагнал как хуесос","оп подсос паладиума?","подарили подписку","иск написать","Коля за такие шутки потом опиздюлит","Здарова Саня","++","+","в телефон смотрел","Ладно, я идиот","там домик оранжевый на карте","ку","в фт комуто миранду мелкий читал","=)","ахуеть это было ихи","ну не такие долгие","У нас нет, 1 РПК было за все время","покажи ваш топ по БП","100","подарите мне пропуск","Дайте попиариться пжпж","а зимний лутбокс убрали уже?","дс чек..","поставь на 24 22 17","с чс вытащи","мендоза за что нахуй идти?","хехеххехех","да","АХАХАХАХАХА","АХВХАЫХАЫВХАХЫВАХ","ххых","Если ты хочешь что-то сделать, но не решаешься, ждешь знака свыше","скучно в гта чет","пойду чая сделаю, тебе налить?","а ты любитель твёрдой руки","они очень жестко наваливают","да где копы емаме","чо каво сучары","ЕБАНЫЙ В РОТ","а как стать модером?","ЗАЛЕЙ","давай","в рулетку пойдешь?","ТРЕК","100","Понял чо","добавь меня в стиме","Кто ты?","Какие люди","и рол","SeemsGood","Бой некст дор","заебал вонять уже","а кем можно работать когда тебе 17","MercyWing1 PinkMercy MercyWing2","ыыыы","bulsKillaCat","ВАСГЕН ХУЙ","чат однотипный подозрительный","ResidentSleeper","bleedPurple","васген сука ебаная","SeemsGood","Спасибо","СКАЙ Я ТЕБЯ ЛЮБЛЮ","НАПРАВО","Никитос,а Тоби мидия?","LUL LUL LUL","посылай его нах#й","и ма таг вац","А когда то Ян расчленял людей","да еба","фига там Ксю мишки хреначит","пойду","туды сюды","ахаххаах","она у меня была 60я","мы гит учтем","Юрьевна","перс яркий","АХЫВАХЫВАХВЫХАЫВ","свалил в Ростов? испугался?","А мой где?","Я тоже так то","а деньги с перса перекинуть не хочешь?)","Че то быстро вывелись","стрелочки для кого?","Сука, видеоинструкция всё описывает","настя он стрелочки не видит)","Все четко , ты как ?","интереса не будет никакого","ну прок хорош","ПОСМЕЁМСЯ","рол брат 34 минуты","лиз","там еще и багги была","ну ладно.. ща сам сделаю","Вебку епта","5000 на 29","Долбаеб 24","та вон на кз с узи пострелять","Пусть он тебе рюзиме скинет","соник уже 1350 балов","панама fape париж пиздатая","SUBprise","ХАХАХАХАХАХА","Посрал в гостях","Писаут","а по ощущениям мне норм","пиво ебаненое","ну по началу бх лостов ложили","Пока","Ща сама обратно еще полетит LUL","завтра открывает","контролирует ситуацию))","Вот такое да, можно расценить как PG","на тага похоже чем то","+100к","о6ну","да все","q посоветуй верхную одежду от 200-400к","нормально а что ты на ключе делать будешь","и у меня Др как раз с третьим крайзисом","для хорошего настроения","С ними что","и цена подешевле","ты был в гетто вчера где то в 2 ночи?","на садовод сгоняем за кросами","мы не","молчи если сосал","адвоката его попроси90","Тебя Маша звать? Нет у меня имя соверщенно другое. Даша","у тебя на сколько лет ипотека?","КУДА ЕХАТЬ?","ебать бичи","ХАхахахахахах","Ты ебнулся?","это оыбчный0","он нече не говорил вроде","понял","почти окуп","почему?","ВАУ","фамой))))","Рейд","Жб на форум жди","7","Грабят им похуй, бегают туда сюды","Ты слишком мягкая))","Адам, у тебя м5 была, сейчас м3","имба","У далера кто с зоны , по этому лысый","куда погнали, я с вами","погоди, я чай налью","че по плану на сегодня?","бля, опять этот сервер лагает","а на каком серваке играешь?","Majestic опять крашится","а когда новый вайп?","да ты бы так в жизни не сделал","чат, кто крайний?","тихо-тихо, не спугни","руки из задницы, но старается","а че этот чел в чате такой дерзкий","модера дайте, тут спамят","ахахахаха ну ты даешь","все, пошел на дно","а я думал он реально так умеет","красавчик, че сказать","ну это было близко","ставлю сотку, что сольешься","не верю, покажи","а где твой сетап показывают?","микрофон чуть тише сделай, уши режет","а музыка какая играет?","норм трек кстати","звук как в подвале, но качает","пойду тоже че-нибудь поем","а ты завтра стримишь?","во сколько старт завтра?","не забудь про розыгрыш","а приз-то настоящий?","я в деле, записывай","ура, я выиграл","спс за игру, было весело","а в доту залетаешь?","в тарков пойдешь сегодня?","он опять все в схрон складывает","а патроны есть?","без брони не выйдет","слышал выстрелы слева","фраг с двухсот метров, имба","а кто кем играет?","кинь инвайт в тиму","а есть свободное место?","я вообще не спал, но пойду","раунд на выживание","клатч или слив?","давай еще один рейд","последний и спать","ну это последний, точно","и так каждый раз до утра","бля, уже светает","где ты столько энергии берешь?","кофе или энергетик?","я на чай перешел, полезнее","а ты поел хоть?","шаурму закажи, не мучайся","пельмени лучше","с майонезом или сметаной?","о боже, это преступление","чат, осуждаем","ладно, пощадим в этот раз","а что это за чел в маске?","как тебя в игре зовут?","ник смешной придумал","я думал ты с другой фракции","а ты в гильдии состоишь?","меня возьмут в клан?","только по блату","а блат где взять?","вон у него стаж десять лет","старик, научи уму разуму","а на чем ты ездишь в ГТА?","тачка просто огонь","а тюнинг сам делал?","цвет прикольный, но спорный","в гараже еще три стоит","покажи, покажи","не, ну это красиво","у меня так не получится","попробуй, там изи","ага, конечно, как же","не каркай","постучи по дереву лучше","удача сегодня на твоей стороне","завязывай, а то сглазишь","а можно ссылку на конфиг?","скинь в чат, интересно","дискорд работает, заходи","а где тг канал?","подписался, жду видос","ролик будет на ютубе?","а монтаж кто делает?","сам что ли?","талант, ничего не скажешь","аватарка смешная","а ты давно стримишь?","привет из старой школы","помню твои еще первые стримы","а старые записи остались?","все, я спать, всем бб"];
+  var IRC_URL = 'wss://irc-ws.chat.twitch.tv:443';
+  // Убираем возможные дубликаты встроенных фраз (с учётом лишних пробелов)
+  (function () {
+    var seen = {}, out = [];
+    for (var i = 0; i < EMBEDDED_PHRASES.length; i++) {
+      var line = String(EMBEDDED_PHRASES[i] || '').replace(/\s+/g, ' ').trim();
+      if (!line || seen[line]) continue;
+      seen[line] = true;
+      out.push(line);
+    }
+    EMBEDDED_PHRASES = out;
+  })();
+  var LS = 'auto_sender_v1_';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var accounts = [];
+  var botStates = [];
+  var running = false;
+  var starting = false;
+  var checking = false;
+  var startRunId = 0;
+  var sendLoopStarted = false;
+  var sendTimer = null;
+  var fallbackTimer = null;
+  var queue = [];
+  var queueIndex = 0;
+  var sent = 0;
+  var lastSent = '';
+  var currentBotIndex = -1;
+  var currentChannel = '';
+  var nextSendAt = 0;
+  var storageOk = true;
+  var wakeLock = null;
+  var wakeWarned = false;
+
+  var BOT_ICON = { idle: '⚪', checking: '⏳', valid: '✅', invalid: '❌', connecting: '🟡', ready: '🟢', reconnect: '🔄', dead: '☠️', stopped: '⏹️' };
+  var BOT_LABEL = { idle: 'ожидает', checking: 'проверяю токен…', valid: 'готов к запуску', invalid: 'ошибка', connecting: 'подключаюсь…', ready: 'в чате', reconnect: 'переподключение…', dead: 'отключён', stopped: 'остановлен' };
+
+  try { localStorage.setItem(LS + '__test', '1'); localStorage.removeItem(LS + '__test'); } catch (e) { storageOk = false; }
+
+  // ===== Экран телефона (Wake Lock) =====
+  function acquireWakeLock() {
+    if (wakeLock || !running) return;
+    if (!('wakeLock' in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') {
+      if (!wakeWarned) {
+        wakeWarned = true;
+        log('ℹ️ Экран не удерживается автоматически: отключи автоблокировку на телефоне (Настройки → Экран и яркость → Автоблокировка → Никогда).', 'warn');
+      }
+      return;
+    }
+    if (document.visibilityState !== 'visible') return;
+    try {
+      navigator.wakeLock.request('screen').then(function (lock) {
+        wakeLock = lock;
+        log('🔆 Экран останется включённым, пока идёт рассылка.', 'ok');
+        lock.addEventListener('release', function () {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      }).catch(function () {
+        if (!wakeWarned) {
+          wakeWarned = true;
+          log('⚠️ Не удалось удержать экран включённым — отключи автоблокировку в настройках телефона.', 'warn');
+        }
+      });
+    } catch (e) {}
+  }
+  function releaseWakeLock() {
+    if (!wakeLock) return;
+    var lock = wakeLock;
+    wakeLock = null;
+    try { lock.release(); } catch (e) {}
+  }
+
+  // ===== Уведомления и лог =====
+  function toast(text, type) {
+    type = type || 'info';
+    var icons = { ok: '✅', err: '❌', warn: '⚠️', info: 'ℹ️' };
+    var box = $('toasts');
+    if (!box) return;
+    var el = document.createElement('div');
+    el.className = 'toast ' + type;
+    var ico = document.createElement('span');
+    ico.textContent = icons[type] || 'ℹ️';
+    var body = document.createElement('span');
+    body.textContent = text;
+    el.appendChild(ico);
+    el.appendChild(body);
+    box.appendChild(el);
+    while (box.children.length > 5) box.removeChild(box.firstChild);
+    setTimeout(function () {
+      el.classList.add('out');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220);
+    }, 3400);
+  }
+  function ts() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function log(text, cls) {
+    var row = document.createElement('div');
+    row.className = 'log-row';
+    var t = document.createElement('span');
+    t.className = 't';
+    t.textContent = '[' + ts() + '] ';
+    var body = document.createElement('span');
+    body.className = cls || '';
+    body.textContent = text;
+    row.appendChild(t);
+    row.appendChild(body);
+    var box = $('log');
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+    while (box.children.length > 600) box.removeChild(box.firstChild);
+  }
+  function setStatus(text, cls) {
+    var el = $('status');
+    el.textContent = text;
+    el.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function updateTop() {
+    var dot = $('topDot');
+    var txt = $('topStatus');
+    if (!dot || !txt) return;
+    if (running) {
+      var ready = accounts.filter(isReady).length;
+      if (ready > 0) { dot.className = 'live-dot on'; txt.textContent = 'в чате · ' + ready + '/' + accounts.length; }
+      else { dot.className = 'live-dot warn'; txt.textContent = 'подключение…'; }
+    } else if (starting || checking) {
+      dot.className = 'live-dot warn';
+      txt.textContent = 'проверка ботов…';
+    } else {
+      dot.className = 'live-dot';
+      txt.textContent = 'не подключено';
+    }
+  }
+  function updateNextLabel() {
+    var el = $('statNext');
+    if (!el) return;
+    if (running && nextSendAt && nextSendAt > Date.now() && accounts.some(isReady)) {
+      el.textContent = Math.max(1, Math.ceil((nextSendAt - Date.now()) / 1000)) + ' с';
+    } else {
+      el.textContent = '—';
+    }
+  }
+  function updateStats() {
+    var parsed = parseBots($('bots').value);
+    var total = accounts.length || parsed.items.length;
+    var ready = accounts.filter(isReady).length;
+    $('statTotal').textContent = String(parsed.items.length);
+    $('statReady').textContent = ready + ' / ' + total;
+    $('statSent').textContent = String(sent);
+    $('sentCount').textContent = 'отправлено: ' + sent;
+    $('botsTitleCount').textContent = botStates.length ? (botStates.length + ' шт.') : '0';
+    updateNextLabel();
+  }
+  function refreshStatus() {
+    var total = accounts.length || parseBots($('bots').value).items.length;
+    var ready = accounts.filter(isReady).length;
+    var dead = accounts.filter(function (a) { return a.dead; }).length;
+    if (running) {
+      var suffix = dead > 0 ? ' (не работают: ' + dead + ')' : '';
+      if (ready > 0) setStatus('🟢 В чате #' + currentChannel + ' — ботов готово ' + ready + ' из ' + total + suffix + ', рассылка идёт', 'ok');
+      else if (total > 0 && dead >= total) setStatus('☠️ Все боты отключены', 'err');
+      else setStatus('🟡 Подключаю ботов... готово ' + ready + ' из ' + total + suffix, 'warn');
+    }
+    updateTop();
+    updateStats();
+  }
+
+  // ===== Настройки =====
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS + 'channel', $('channel').value);
+      localStorage.setItem(LS + 'bots', $('bots').value);
+      localStorage.setItem(LS + 'minInt', $('minInt').value);
+      localStorage.setItem(LS + 'maxInt', $('maxInt').value);
+      localStorage.setItem(LS + 'rotateEvery', $('rotateEvery').value);
+      localStorage.setItem(LS + 'shuffle', $('shuffle').checked ? '1' : '0');
+      localStorage.setItem(LS + 'loop', $('loop').checked ? '1' : '0');
+      localStorage.setItem(LS + 'messages', $('messages').value);
+    } catch (e) { /* localStorage может быть запрещён */ }
+  }
+  function loadSettings() {
+    function get(k, def) { try { var v = localStorage.getItem(LS + k); return v === null ? def : v; } catch (e) { return def; } }
+    $('channel').value = get('channel', 'tevverss');
+    $('bots').value = get('bots', '');
+    $('minInt').value = get('minInt', '30');
+    $('maxInt').value = get('maxInt', '40');
+    $('rotateEvery').value = get('rotateEvery', '1');
+    $('shuffle').checked = get('shuffle', '1') !== '0';
+    $('loop').checked = get('loop', '1') !== '0';
+    var saved = get('messages', null);
+    $('messages').value = saved !== null ? saved : EMBEDDED_PHRASES.join('\n');
+  }
+
+  // ===== Вспомогательные =====
+  function normalizeToken(v) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    if (!/^oauth:/i.test(v)) v = 'oauth:' + v;
+    return v;
+  }
+  function normalizeChannel(v) {
+    v = String(v || '').trim();
+    var m = v.match(/twitch\.tv\/([a-zA-Z0-9_]{2,25})/i);
+    if (m) v = m[1];
+    return v.replace(/^#+/, '').trim().toLowerCase();
+  }
+  function clampInt(v, min, max, def) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) n = def;
+    return Math.min(max, Math.max(min, n));
+  }
+  function getMessages() {
+    var raw = $('messages').value.split(/\r?\n/);
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var line = raw[i].replace(/\s+/g, ' ').trim().slice(0, 480);
+      if (!line || seen[line]) continue;
+      seen[line] = true;
+      out.push(line);
+    }
+    return out;
+  }
+  function updateCount() {
+    var n = getMessages().length;
+    $('count').textContent = n + ' шт.';
+    if (!n) $('count').classList.add('warn'); else $('count').classList.remove('warn');
+  }
+
+  // ===== База ботов =====
+  function parseBots(text) {
+    var lines = String(text || '').split(/\r?\n/);
+    var items = [];
+    var seen = {};
+    var invalid = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var raw = lines[i].trim();
+      if (!raw || raw.charAt(0) === '#') continue;
+      var login = '';
+      var tok = raw;
+      var bar = raw.indexOf('|');
+      if (bar > 0) {
+        login = raw.slice(0, bar).trim().replace(/^@+/, '').toLowerCase();
+        tok = raw.slice(bar + 1).trim();
+      } else {
+        var m = raw.match(/^@?([a-zA-Z0-9_]{2,25})\s+(\S+)$/);
+        if (m) { login = m[1].toLowerCase(); tok = m[2].trim(); }
+      }
+      tok = normalizeToken(tok);
+      if (!/^oauth:[a-z0-9]{20,}$/i.test(tok)) { invalid++; continue; }
+      if (!/^[a-z0-9_]{2,25}$/.test(login)) login = '';
+      if (seen[tok]) continue;
+      seen[tok] = true;
+      items.push({ login: login, token: tok });
+    }
+    return { items: items, invalid: invalid };
+  }
+  function updateBotsMeta() {
+    var p = parseBots($('bots').value);
+    $('botsCount').textContent = p.items.length + ' шт.';
+    var warn = $('botsWarn');
+    if (p.invalid > 0) {
+      warn.style.display = '';
+      warn.textContent = '⚠️ не распознано строк: ' + p.invalid;
+    } else {
+      warn.style.display = 'none';
+      warn.textContent = '';
+    }
+    updateStats();
+  }
+  function checkTokenLogin(token) {
+    if (typeof fetch !== 'function') return Promise.reject(new Error('браузер не поддерживает fetch'));
+    return fetch('https://id.twitch.tv/oauth2/validate', {
+      headers: { Authorization: 'Bearer ' + token.replace(/^oauth:/i, '') }
+    }).then(function (r) {
+      if (r.status === 401 || r.status === 400) throw new Error('токен недействителен или истёк');
+      if (!r.ok) throw new Error('Twitch ответил ошибкой HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      var lg = String(d.login || '').toLowerCase();
+      if (!lg) throw new Error('в ответе Twitch нет логина');
+      return lg;
+    }).catch(function (e) {
+      if (e && /токен|Twitch|логин/i.test(e.message || '')) throw e;
+      throw new Error('нет связи с Twitch — проверь интернет');
+    });
+  }
+
+  // ===== Карточки ботов =====
+  function renderBots() {
+    var box = $('botsList');
+    box.innerHTML = '';
+    if (!botStates.length) {
+      box.className = 'bots-empty';
+      box.textContent = '🤷 Пока пусто — вставь токены в базу ботов и нажми «Проверить» или «Старт»';
+      $('botsTitleCount').textContent = '0';
+      return;
+    }
+    box.className = 'bots-grid';
+    $('botsTitleCount').textContent = botStates.length + ' шт.';
+    botStates.forEach(function (b) {
+      var state = b.state || 'idle';
+      var card = document.createElement('div');
+      card.className = 'bot-chip state-' + state;
+      var ico = document.createElement('div');
+      ico.className = 'bot-ico';
+      ico.textContent = BOT_ICON[state] || '⚪';
+      var info = document.createElement('div');
+      info.className = 'bot-info';
+      var name = document.createElement('div');
+      name.className = 'bot-name';
+      name.textContent = b.login || 'Токен';
+      var st = document.createElement('div');
+      st.className = 'bot-state';
+      st.textContent = b.note || BOT_LABEL[state] || '';
+      st.title = st.textContent;
+      info.appendChild(name);
+      info.appendChild(st);
+      card.appendChild(ico);
+      card.appendChild(info);
+      box.appendChild(card);
+    });
+  }
+  function setUiState(ui, state, note) {
+    if (!ui) return;
+    ui.state = state;
+    ui.note = note || BOT_LABEL[state] || '';
+    renderBots();
+  }
+
+  // ===== Очередь фраз =====
+  function shuffleArr(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+  function buildQueue() {
+    var msgs = getMessages();
+    if (!msgs.length) return false;
+    queue = $('shuffle').checked ? shuffleArr(msgs.slice()) : msgs.slice();
+    if (queue.length > 1 && queue[0] === lastSent) {
+      var tmp = queue[0]; queue[0] = queue[1]; queue[1] = tmp;
+    }
+    queueIndex = 0;
+    return true;
+  }
+  function nextPhrase() {
+    if (queueIndex >= queue.length) {
+      if (!$('loop').checked) return null;
+      if (!buildQueue()) return null;
+    }
+    while (queueIndex < queue.length) {
+      var phrase = String(queue[queueIndex++] || '').replace(/[\r\n]+/g, ' ').trim();
+      if (phrase) return phrase;
+    }
+    return null;
+  }
+
+  // ===== Таймер =====
+  var timerWorker = null;
+  try {
+    var workerSrc = "var t=null;onmessage=function(e){if(e.data&&e.data.cmd==='set'){clearTimeout(t);t=setTimeout(function(){postMessage('tick');},e.data.ms);}else{clearTimeout(t);}};";
+    timerWorker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'application/javascript' })));
+    timerWorker.onmessage = function (e) { if (e.data === 'tick') sendNext(); };
+  } catch (e) { timerWorker = null; }
+
+  function scheduleTick(ms) {
+    cancelTick();
+    nextSendAt = Date.now() + ms;
+    if (timerWorker) timerWorker.postMessage({ cmd: 'set', ms: ms });
+    else fallbackTimer = setTimeout(sendNext, ms);
+    updateNextLabel();
+  }
+  function cancelTick() {
+    nextSendAt = 0;
+    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+    if (timerWorker) timerWorker.postMessage({ cmd: 'cancel' });
+  }
+
+  // ===== Соединения =====
+  function isReady(a) { return !!(a && a.joined && a.ws && a.ws.readyState === 1); }
+  function safeSend(sock, text) {
+    try {
+      if (!sock || sock.readyState !== 1) return false;
+      sock.send(text);
+      return true;
+    } catch (e) { return false; }
+  }
+  function detachSocket(sock) {
+    if (!sock) return;
+    try { sock.onopen = null; sock.onmessage = null; sock.onerror = null; sock.onclose = null; sock.close(); } catch (e) {}
+  }
+  function maybeStartLoop() {
+    if (running && !sendLoopStarted) {
+      sendLoopStarted = true;
+      scheduleTick(1200 + Math.floor(Math.random() * 800));
+    }
+  }
+  function checkAllDead() {
+    if (!running || !accounts.length) return;
+    if (!anyBotAlive()) {
+      log('❌ Все боты отключены — рассылка остановлена.', 'err');
+      toast('Все боты отключены', 'err');
+      stop(true);
+      setStatus('☠️ Остановлено: все боты отключены', 'err');
+      updateTop();
+    }
+  }
+  function clearConnectTimer(acc) {
+    if (acc.connectTimer) { clearTimeout(acc.connectTimer); acc.connectTimer = null; }
+  }
+  function anyBotAlive() {
+    return accounts.some(function (a) { return !a.dead; });
+  }
+  function accountDead(acc, reason) {
+    if (acc.dead) return;
+    var othersAlive = accounts.some(function (a) { return a !== acc && !a.dead; });
+    acc.dead = true;
+    acc.joined = false;
+    clearConnectTimer(acc);
+    if (acc.reconnectTimer) { clearTimeout(acc.reconnectTimer); acc.reconnectTimer = null; }
+    var sock = acc.ws;
+    acc.ws = null;
+    detachSocket(sock);
+    setUiState(acc.ui, 'dead', reason);
+    log('❌ Бот ' + acc.login + ': ' + reason, 'err');
+    if (running && othersAlive) {
+      log('🔄 Бот ' + acc.login + ' выбыл — переключаюсь на другого бота.', 'warn');
+      toast('Бот ' + acc.login + ' не работает — переключаюсь на другого', 'warn');
+    }
+    refreshStatus();
+    checkAllDead();
+  }
+
+  function connectAccount(acc) {
+    if (!running || acc.dead) return;
+    acc.joined = false;
+    var isReconnect = acc.reconnectAttempts > 0;
+    setUiState(acc.ui, isReconnect ? 'reconnect' : 'connecting', isReconnect ? 'переподключаюсь…' : 'подключаюсь…');
+    refreshStatus();
+
+    var sock;
+    try {
+      sock = new WebSocket(IRC_URL);
+    } catch (e) {
+      accountDead(acc, 'WebSocket не поддерживается этим браузером');
+      return;
+    }
+    acc.ws = sock;
+
+    // Если бот завис на подключении и не вошёл в чат за 20 секунд — считаем нерабочим
+    clearConnectTimer(acc);
+    acc.connectTimer = setTimeout(function () {
+      acc.connectTimer = null;
+      if (acc.ws === sock && !acc.joined && running && !acc.dead) {
+        accountDead(acc, 'не подключился за 20 сек');
+      }
+    }, 20000);
+
+    sock.onopen = function () {
+      if (acc.ws !== sock) return;
+      safeSend(sock, 'CAP REQ :twitch.tv/commands');
+      if (!safeSend(sock, 'PASS ' + acc.token)) { try { sock.close(); } catch (e) {} return; }
+      safeSend(sock, 'NICK ' + acc.login);
+    };
+
+    sock.onmessage = function (ev) {
+      if (acc.ws !== sock) return;
+      var lines = String(ev.data || '').split('\r\n');
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (!line) continue;
+        if (line.indexOf('PING') === 0) { safeSend(sock, 'PONG ' + line.slice(5)); continue; }
+        if (/Login authentication failed|Improperly formatted auth|Invalid NICK|invalid login/i.test(line)) {
+          accountDead(acc, 'ошибка входа — проверь токен');
+          return;
+        }
+        if (!acc.joined && /\s001\s/.test(line)) {
+          safeSend(sock, 'JOIN #' + currentChannel);
+          continue;
+        }
+        if (!acc.joined && (line.indexOf('JOIN #' + currentChannel) !== -1 || /\s366\s/.test(line))) {
+          acc.joined = true;
+          acc.reconnectAttempts = 0;
+          clearConnectTimer(acc);
+          setUiState(acc.ui, 'ready', 'в чате');
+          log('🟢 Бот ' + acc.login + ' в чате #' + currentChannel + '.', 'ok');
+          refreshStatus();
+          maybeStartLoop();
+          continue;
+        }
+        if (acc.joined && /NOTICE\s+#/.test(line)) {
+          if (/msg_banned|permanently banned/i.test(line)) { accountDead(acc, 'забанен в чате канала'); return; }
+          if (/msg_timedout|msg_suspended/i.test(line)) { accountDead(acc, 'мут/таймаут от Twitch'); return; }
+          if (/msg_ratelimit/i.test(line)) { log('⚠️ Twitch (' + acc.login + '): сработал лимит сообщений — притормози.', 'warn'); continue; }
+          log('⚠️ Twitch (' + acc.login + '): ' + line, 'warn');
+        }
+        if (/^:tmi\.twitch\.tv RECONNECT/.test(line) || /\sRECONNECT\s/.test(line)) {
+          log('🔄 Twitch просит переподключиться (' + acc.login + ')...', 'warn');
+          try { sock.close(); } catch (e) {}
+        }
+      }
+    };
+
+    sock.onerror = function () { /* закроется — обработает onclose */ };
+
+    sock.onclose = function () {
+      if (acc.ws !== sock) return;
+      acc.ws = null;
+      acc.joined = false;
+      clearConnectTimer(acc);
+      if (!running || acc.dead) return;
+      acc.reconnectAttempts++;
+      setUiState(acc.ui, 'reconnect', 'переподключение… (попытка ' + acc.reconnectAttempts + ')');
+      if (acc.reconnectAttempts === 1 || acc.reconnectAttempts % 4 === 0) {
+        log('🟡 Бот ' + acc.login + ': соединение потеряно. Переподключение через 5 сек...', 'warn');
+      }
+      refreshStatus();
+      if (acc.reconnectTimer) clearTimeout(acc.reconnectTimer);
+      acc.reconnectTimer = setTimeout(function () {
+        acc.reconnectTimer = null;
+        if (running && !acc.dead) connectAccount(acc);
+      }, 5000);
+    };
+  }
+
+  // ===== Проверка базы =====
+  async function runCheck() {
+    if (running || starting || checking) return;
+    var parsed = parseBots($('bots').value);
+    if (!parsed.items.length) {
+      log('❌ В базе нет токенов. Вставь токены по одному на строку.', 'err');
+      toast('В базе нет токенов', 'err');
+      setStatus('❌ Ошибка: нет ботов в базе', 'err');
+      updateTop();
+      return;
+    }
+    saveSettings();
+    checking = true;
+    startRunId++;
+    var myRun = startRunId;
+    $('startBtn').disabled = true;
+    $('checkBtn').disabled = true;
+    $('stopBtn').disabled = false;
+    botStates = [];
+    renderBots();
+    setStatus('🔑 Проверяю токены ботов (' + parsed.items.length + ')...', 'warn');
+    updateTop();
+    if (parsed.invalid > 0) log('⚠️ Не распознано строк в базе: ' + parsed.invalid, 'warn');
+
+    var validCount = 0;
+    for (var i = 0; i < parsed.items.length; i++) {
+      if (myRun !== startRunId) return;
+      var item = parsed.items[i];
+      var ui = { login: item.login || ('Токен #' + (i + 1)), state: 'checking', note: 'проверяю токен…' };
+      botStates.push(ui);
+      renderBots();
+      if (item.login) {
+        ui.login = item.login;
+        ui.state = 'valid';
+        ui.note = 'ник указан вручную';
+        validCount++;
+        renderBots();
+        continue;
+      }
+      setStatus('🔑 Проверяю токены: ' + (i + 1) + ' из ' + parsed.items.length + '...', 'warn');
+      try {
+        var lg = await checkTokenLogin(item.token);
+        if (myRun !== startRunId) return;
+        ui.login = lg;
+        ui.state = 'valid';
+        ui.note = 'токен действителен';
+        validCount++;
+        renderBots();
+      } catch (err) {
+        if (myRun !== startRunId) return;
+        ui.state = 'invalid';
+        ui.note = err && err.message ? err.message : 'ошибка проверки';
+        renderBots();
+        log('❌ Токен #' + (i + 1) + ': ' + ui.note, 'err');
+      }
+    }
+    if (myRun !== startRunId) return;
+    checking = false;
+    $('startBtn').disabled = false;
+    $('checkBtn').disabled = false;
+    $('stopBtn').disabled = true;
+    if (validCount > 0) {
+      log('✅ Проверка завершена: валидных ботов ' + validCount + ' из ' + parsed.items.length + '.', 'ok');
+      setStatus('🔍 Проверка завершена: ' + validCount + ' из ' + parsed.items.length + ' ботов готовы к запуску', 'ok');
+      toast('Проверено: ' + validCount + ' из ' + parsed.items.length + ' ботов валидны', 'ok');
+    } else {
+      log('❌ Нет валидных ботов — проверь токены.', 'err');
+      setStatus('❌ Нет валидных ботов — проверь токены', 'err');
+      toast('Нет валидных ботов', 'err');
+    }
+    updateTop();
+    updateStats();
+  }
+
+  // ===== Запуск =====
+  async function start() {
+    if (running || starting || checking) return;
+    var channel = normalizeChannel($('channel').value);
+    if (!/^[a-z0-9_]{2,25}$/.test(channel)) {
+      log('❌ Неверный канал. Пример: tevverss', 'err');
+      toast('Неверный канал', 'err');
+      setStatus('❌ Ошибка: неверный канал', 'err');
+      return;
+    }
+    if (!getMessages().length) {
+      log('❌ Список фраз пуст.', 'err');
+      toast('Список фраз пуст', 'err');
+      setStatus('❌ Ошибка: нет фраз', 'err');
+      return;
+    }
+    var parsed = parseBots($('bots').value);
+    if (!parsed.items.length) {
+      log('❌ В базе нет токенов. Вставь токены по одному на строку (oauth:...). Можно в формате ник|токен.', 'err');
+      toast('В базе нет ботов', 'err');
+      setStatus('❌ Ошибка: нет ботов в базе', 'err');
+      return;
+    }
+    saveSettings();
+    if (!storageOk) log('⚠️ Браузер запретил localStorage — настройки не сохранятся между перезапусками.', 'warn');
+    if (parsed.invalid > 0) log('⚠️ Не распознано строк в базе: ' + parsed.invalid + ' — они пропущены.', 'warn');
+
+    starting = true;
+    startRunId++;
+    var myRun = startRunId;
+    $('startBtn').disabled = true;
+    $('checkBtn').disabled = true;
+    $('stopBtn').disabled = false;
+    accounts = [];
+    botStates = [];
+    sent = 0;
+    lastSent = '';
+    currentBotIndex = -1;
+    sendLoopStarted = false;
+    renderBots();
+    updateStats();
+    setStatus('🔑 Проверяю токены ботов (' + parsed.items.length + ')...', 'warn');
+    updateTop();
+    log('🔑 Проверяю ботов: ' + parsed.items.length + '...', '');
+
+    var valid = [];
+    var seenLogin = {};
+    for (var i = 0; i < parsed.items.length; i++) {
+      if (myRun !== startRunId) return;
+      var item = parsed.items[i];
+      var ui = { login: item.login || ('Токен #' + (i + 1)), state: 'checking', note: 'проверяю токен…' };
+      botStates.push(ui);
+      renderBots();
+      var lg = item.login;
+      if (!lg) {
+        setStatus('🔑 Проверяю токены: ' + (i + 1) + ' из ' + parsed.items.length + '...', 'warn');
+        try {
+          lg = await checkTokenLogin(item.token);
+        } catch (err) {
+          if (myRun !== startRunId) return;
+          ui.state = 'invalid';
+          ui.note = err && err.message ? err.message : 'ошибка проверки';
+          renderBots();
+          log('❌ Токен #' + (i + 1) + ': ' + ui.note + ' — пропускаю.', 'err');
+          continue;
+        }
+      }
+      if (myRun !== startRunId) return;
+      lg = String(lg || '').toLowerCase();
+      if (!/^[a-z0-9_]{2,25}$/.test(lg)) {
+        ui.state = 'invalid';
+        ui.note = 'не удалось определить ник';
+        renderBots();
+        log('❌ Токен #' + (i + 1) + ': не удалось определить ник — пропускаю.', 'err');
+        continue;
+      }
+      if (seenLogin[lg]) {
+        ui.login = lg;
+        ui.state = 'invalid';
+        ui.note = 'дубликат — уже есть в списке';
+        renderBots();
+        log('⚠️ Бот ' + lg + ' указан дважды — оставляю первый.', 'warn');
+        continue;
+      }
+      seenLogin[lg] = true;
+      ui.login = lg;
+      ui.state = 'connecting';
+      ui.note = 'подключаюсь…';
+      renderBots();
+      valid.push({ login: lg, token: item.token, ui: ui });
+    }
+
+    if (myRun !== startRunId) return;
+    starting = false;
+    if (!valid.length) {
+      $('startBtn').disabled = false;
+      $('checkBtn').disabled = false;
+      $('stopBtn').disabled = true;
+      log('❌ Нет валидных ботов — проверь токены. Если проверка не проходит, напиши строки в формате ник|токен.', 'err');
+      toast('Нет валидных ботов', 'err');
+      setStatus('❌ Ошибка: нет валидных ботов', 'err');
+      updateTop();
+      updateStats();
+      return;
+    }
+
+    running = true;
+    acquireWakeLock();
+    currentChannel = channel;
+    accounts = valid.map(function (v) {
+      return { login: v.login, token: v.token, ws: null, joined: false, dead: false, reconnectTimer: null, connectTimer: null, reconnectAttempts: 0, ui: v.ui };
+    });
+    buildQueue();
+    log('🚀 Ботов валидно: ' + accounts.length + ' (' + accounts.map(function (a) { return a.login; }).join(', ') + '). Подключаю...', 'ok');
+    toast('Запуск: ботов ' + accounts.length + ', канал #' + channel, 'ok');
+    accounts.forEach(function (acc) { connectAccount(acc); });
+    refreshStatus();
+  }
+
+  // ===== Отправка =====
+  function pickBot() {
+    var n = accounts.length;
+    if (!n) return null;
+    var step = clampInt($('rotateEvery').value, 1, 1000, 1);
+    if (sent % step === 0) {
+      for (var k = 0; k < n; k++) {
+        currentBotIndex = (currentBotIndex + 1 + n) % n;
+        if (isReady(accounts[currentBotIndex])) break;
+      }
+    }
+    for (var k2 = 0; k2 < n; k2++) {
+      var idx = (currentBotIndex + k2 + n) % n;
+      var a = accounts[idx];
+      if (isReady(a)) { currentBotIndex = idx; return a; }
+    }
+    return null;
+  }
+
+  function sendNext() {
+    if (!running) return;
+    var acc = pickBot();
+    if (!acc) {
+      scheduleTick(2000);
+      return;
+    }
+    var phrase = nextPhrase();
+    if (phrase === null) {
+      log('✅ Все фразы из списка отправлены.', 'ok');
+      toast('Фразы в списке закончились', 'info');
+      stop();
+      return;
+    }
+    if (!safeSend(acc.ws, 'PRIVMSG #' + currentChannel + ' :' + phrase)) {
+      // Фразу не теряем — возвращаем в очередь и сразу пробуем другого бота
+      if (queueIndex > 0) queueIndex--;
+      log('❌ Ошибка отправки от ' + acc.login + ' — переключаюсь на другого бота.', 'err');
+      var badSock = acc.ws;
+      acc.ws = null;
+      acc.joined = false;
+      clearConnectTimer(acc);
+      detachSocket(badSock);
+      if (!running || acc.dead) return;
+      acc.reconnectAttempts++;
+      setUiState(acc.ui, 'reconnect', 'переподключение… (попытка ' + acc.reconnectAttempts + ')');
+      refreshStatus();
+      if (acc.reconnectTimer) clearTimeout(acc.reconnectTimer);
+      acc.reconnectTimer = setTimeout(function () {
+        acc.reconnectTimer = null;
+        if (running && !acc.dead) connectAccount(acc);
+      }, 3000);
+      scheduleTick(800);
+      return;
+    }
+    sent++;
+    lastSent = phrase;
+    updateStats();
+    log('[' + acc.login + '] → ' + phrase, 'msg');
+
+    var a = clampInt($('minInt').value, 5, 600, 30);
+    var b = clampInt($('maxInt').value, 5, 600, 40);
+    if (a > b) { var t = a; a = b; b = t; }
+    var delay = (a + Math.random() * (b - a)) * 1000;
+    scheduleTick(delay);
+  }
+
+  // ===== Остановка =====
+  function stop(silent) {
+    running = false;
+    releaseWakeLock();
+    starting = false;
+    checking = false;
+    startRunId++;
+    sendLoopStarted = false;
+    cancelTick();
+    accounts.forEach(function (acc) {
+      if (acc.reconnectTimer) { clearTimeout(acc.reconnectTimer); acc.reconnectTimer = null; }
+      clearConnectTimer(acc);
+      var sock = acc.ws;
+      acc.ws = null;
+      acc.joined = false;
+      detachSocket(sock);
+      if (acc.ui) {
+        if (acc.dead) { acc.ui.state = 'dead'; acc.ui.note = acc.ui.note || BOT_LABEL.dead; }
+        else { acc.ui.state = 'stopped'; acc.ui.note = 'остановлен'; }
+      }
+    });
+    accounts = [];
+    renderBots();
+    $('startBtn').disabled = false;
+    $('checkBtn').disabled = false;
+    $('stopBtn').disabled = true;
+    if (!silent) {
+      setStatus(sent ? '⏹ Остановлено. Отправлено сообщений: ' + sent : '⏹ Остановлено', '');
+      log('⏹ Рассылка остановлена. Отправлено сообщений: ' + sent, 'warn');
+      if (sent) toast('Остановлено. Отправлено: ' + sent, 'info');
+    }
+    updateTop();
+    updateStats();
+  }
+
+  // ===== Файлы =====
+  function readFileText(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () { cb(String(reader.result || '')); };
+    reader.onerror = function () { log('❌ Не удалось прочитать файл.', 'err'); toast('Не удалось прочитать файл', 'err'); };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  // ===== События =====
+  $('startBtn').addEventListener('click', function () {
+    start().catch(function (err) {
+      starting = false;
+      running = false;
+      $('startBtn').disabled = false;
+      $('checkBtn').disabled = false;
+      $('stopBtn').disabled = true;
+      log('❌ Ошибка запуска: ' + (err && err.message ? err.message : err), 'err');
+      toast('Ошибка запуска', 'err');
+      setStatus('❌ Ошибка запуска', 'err');
+      updateTop();
+    });
+  });
+  $('stopBtn').addEventListener('click', function () { stop(); });
+  $('checkBtn').addEventListener('click', function () {
+    runCheck().catch(function (err) {
+      checking = false;
+      $('startBtn').disabled = false;
+      $('checkBtn').disabled = false;
+      $('stopBtn').disabled = true;
+      log('❌ Ошибка проверки: ' + (err && err.message ? err.message : err), 'err');
+      toast('Ошибка проверки', 'err');
+      setStatus('❌ Ошибка проверки', 'err');
+      updateTop();
+    });
+  });
+  $('messages').addEventListener('input', function () { updateCount(); saveSettings(); });
+  $('bots').addEventListener('input', function () { updateBotsMeta(); saveSettings(); });
+  ['channel', 'minInt', 'maxInt', 'rotateEvery', 'shuffle', 'loop'].forEach(function (id) {
+    $(id).addEventListener('change', saveSettings);
+    if ($(id).tagName === 'INPUT' && $(id).type !== 'checkbox') $(id).addEventListener('input', saveSettings);
+  });
+  $('resetBtn').addEventListener('click', function () {
+    $('messages').value = EMBEDDED_PHRASES.join('\n');
+    updateCount();
+    saveSettings();
+    log('↺ Список сброшен на встроенные фразы (' + EMBEDDED_PHRASES.length + ' шт.).', 'ok');
+    toast('Возвращены встроенные фразы (' + EMBEDDED_PHRASES.length + ')', 'ok');
+  });
+  $('clearBtn').addEventListener('click', function () {
+    $('messages').value = '';
+    updateCount();
+    saveSettings();
+    toast('Список фраз очищен', 'info');
+  });
+  $('clearBotsBtn').addEventListener('click', function () {
+    if (running || starting || checking) { toast('Сначала останови рассылку', 'warn'); return; }
+    $('bots').value = '';
+    updateBotsMeta();
+    saveSettings();
+    toast('База ботов очищена', 'info');
+  });
+  $('clearBotsViewBtn').addEventListener('click', function () {
+    if (running || starting || checking) { toast('Нельзя сбросить статусы во время работы', 'warn'); return; }
+    botStates = [];
+    renderBots();
+    updateStats();
+  });
+  $('clearLogBtn').addEventListener('click', function () {
+    $('log').innerHTML = '';
+    log('🧹 Лог очищен.', '');
+  });
+  $('botsFileInput').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    readFileText(file, function (text) {
+      var lines = [];
+      var first = text.indexOf('[');
+      var last = text.lastIndexOf(']');
+      if (first !== -1 && last > first) {
+        try {
+          var arr = JSON.parse(text.slice(first, last + 1));
+          if (Array.isArray(arr)) {
+            arr.forEach(function (a) {
+              if (a && typeof a === 'object' && a.oauthToken) {
+                var lg = String(a.username || a.login || '').trim();
+                var tk = normalizeToken(a.oauthToken);
+                lines.push((lg ? lg + '|' : '') + tk);
+              } else if (typeof a === 'string') {
+                lines.push(a.trim());
+              }
+            });
+          }
+        } catch (e) {}
+      }
+      if (!lines.length) {
+        var re = /oauth:[a-z0-9]{20,}/gi;
+        var m;
+        while ((m = re.exec(text))) lines.push(m[0]);
+      }
+      var p = parseBots(lines.join('\n'));
+      if (!p.items.length) {
+        log('❌ В файле не найдено токенов ботов.', 'err');
+        toast('В файле нет токенов ботов', 'err');
+        return;
+      }
+      $('bots').value = p.items.map(function (it) { return (it.login ? it.login + '|' : '') + it.token; }).join('\n');
+      updateBotsMeta();
+      saveSettings();
+      log('📂 Загружено ботов из файла «' + file.name + '»: ' + p.items.length, 'ok');
+      toast('Загружено ботов: ' + p.items.length, 'ok');
+    });
+  });
+  $('fileInput').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    readFileText(file, function (text) {
+      var list = [];
+      var m = text.match(/DEFAULT_MESSAGES\s*=\s*(\[[\s\S]*?\]);/);
+      if (m) {
+        try {
+          var arr = JSON.parse(m[1]);
+          if (Array.isArray(arr)) list = arr.map(function (x) { return String(x); });
+        } catch (e) {}
+      }
+      if (!list.length && /^\s*\[/.test(text)) {
+        try {
+          var j = JSON.parse(text);
+          if (Array.isArray(j)) list = j.map(function (x) { return String(x); });
+        } catch (e) {}
+      }
+      if (!list.length) {
+        list = text.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+      }
+      if (!list.length) {
+        log('❌ В файле не найдено фраз.', 'err');
+        toast('В файле нет фраз', 'err');
+        return;
+      }
+      $('messages').value = list.join('\n');
+      updateCount();
+      saveSettings();
+      log('📂 Загружено фраз из файла «' + file.name + '»: ' + list.length, 'ok');
+      toast('Загружено фраз: ' + list.length, 'ok');
+    });
+  });
+  window.addEventListener('offline', function () {
+    log('📴 Интернет пропал — жду восстановления соединения...', 'warn');
+    toast('Нет интернета', 'warn');
+    refreshStatus();
+  });
+  window.addEventListener('online', function () {
+    log('🌐 Интернет вернулся.', 'ok');
+    toast('Интернет вернулся', 'ok');
+    refreshStatus();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      if (running) {
+        acquireWakeLock();
+        accounts.forEach(function (acc) {
+          if (running && !acc.dead && !acc.ws && !acc.reconnectTimer) {
+            acc.reconnectTimer = setTimeout(function () {
+              acc.reconnectTimer = null;
+              if (running && !acc.dead) connectAccount(acc);
+            }, 500);
+          }
+        });
+      }
+    } else if (running) {
+      log('⚠️ Вкладка свёрнута или экран заблокирован — Safari может поставить рассылку на паузу. Не закрывай вкладку.', 'warn');
+    }
+  });
+  window.addEventListener('beforeunload', function (e) {
+    if (running || starting || checking) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // ===== Старт =====
+  $('embeddedCount').textContent = 'встроено ' + EMBEDDED_PHRASES.length;
+  loadSettings();
+  updateCount();
+  updateBotsMeta();
+  renderBots();
+  updateStats();
+  updateTop();
+  log('👋 Готово. Впиши базу ботов и нажми «Проверить» или «Старт».', '');
+  if (!storageOk) log('⚠️ localStorage недоступен — настройки не сохранятся между перезапусками.', 'warn');
+  setInterval(updateNextLabel, 250);
+})();
+</script>
+</body>
+</html>
